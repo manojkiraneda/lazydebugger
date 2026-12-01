@@ -101,3 +101,22 @@ func TestFlightRecorderCorrelationRespectsTimestampWindow(t *testing.T) {
 		t.Fatalf("correlated an old reused instance ID: %d", got)
 	}
 }
+
+func TestBareMessageRecognition(t *testing.T) {
+	for _, tc := range []struct {
+		line string
+		want bool
+	}{
+		{"Rx: 9d 3f 07 00 00 00 00", true},
+		{"Tx: 1d 3f 07 00 00 00 00 00", true},
+		{"\x1b[32mRx:\x1b[0m 9d 3f 07", true},
+		{"Rx: ", false},
+		{"Rx: 9d 3f", false},
+		{"Rx: not a hex message", false},
+		{"unrelated diagnostic mentions Rx: 9d 3f 07", false},
+	} {
+		if got := IsMessageLogLine(tc.line); got != tc.want {
+			t.Errorf("IsMessageLogLine(%q) = %v, want %v", tc.line, got, tc.want)
+		}
+	}
+}

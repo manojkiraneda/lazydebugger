@@ -171,6 +171,21 @@ func TestAnalysisEnterRunsFromEitherPanel(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX fake SSH")
 	}
+	// gocui's event poller uses a package-global screen and can outlive
+	// StopGui. Isolate the running event loop from later simulator tests.
+	const subprocessEnv = "LAZYDEBUGGER_ANALYSIS_GUI_TEST"
+	if os.Getenv(subprocessEnv) != "1" {
+		executable, err := os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command(executable, "-test.run=^TestAnalysisEnterRunsFromEitherPanel$")
+		cmd.Env = append(os.Environ(), subprocessEnv+"=1")
+		if output, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("analysis UI subprocess: %v\n%s", err, output)
+		}
+		return
+	}
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "ssh"), []byte("#!/bin/sh\necho '{\"CurrentValue\":\"192.0.2.5\"}'\n"), 0700); err != nil {
 		t.Fatal(err)

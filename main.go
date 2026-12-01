@@ -4479,6 +4479,9 @@ func (app *App) loadFileLogs(logName string, newUpdate bool) {
 					cmdTail = exec.Command(
 						"tail", "-n", app.logViewCount,
 					)
+					if app.selectFilterMode == "pldm_verbose" {
+						cmdTail = exec.Command("cat")
+					}
 				}
 				if app.logging {
 					slog.Info(cmdUnzip.String(), "action", "Reading the archive log")
@@ -4665,6 +4668,11 @@ func (app *App) loadFileLogs(logName string, newUpdate bool) {
 					cmd = exec.Command(
 						"tail", "-n", app.logViewCount, logFullPath,
 					)
+					if app.selectFilterMode == "pldm_verbose" {
+						// Semantic searches must include older messages, not just
+						// the last N physical lines of an offline capture.
+						cmd = exec.Command("cat", logFullPath)
+					}
 				}
 				if app.logging {
 					slog.Info(cmd.String(), "action", "Reading log file")
@@ -4711,6 +4719,9 @@ func (app *App) loadWinFileLog(filePath string) (output []byte, stringErrors str
 	lineCount := 0
 	// Размер буфера чтения (читаем по 1КБ за раз)
 	readSize := int64(1024)
+	if app.selectFilterMode == "pldm_verbose" {
+		readSize = fileSize
+	}
 	// Преобразуем строку с максимальным количеством строк в int
 	logViewCountInt, _ := strconv.Atoi(app.logViewCount)
 	// Читаем файл с конца
@@ -10186,7 +10197,9 @@ func (app *App) setFilterModeRight(g *gocui.Gui, v *gocui.View) error {
 		selectedFilter.Title = "Filter (PLDM Verbose)"
 		app.selectFilterMode = "pldm_verbose"
 		// Apply filter immediately when switching to pldm_verbose mode
-		app.applyFilter(true)
+		if !app.reloadOfflinePLDMFile() {
+			app.applyFilter(true)
+		}
 		// Set selection to top of logs
 		app.logScrollPos = 0
 		app.selectedLogLine = 0
@@ -10311,7 +10324,9 @@ func (app *App) setFilterModeLeft(g *gocui.Gui, v *gocui.View) error {
 		selectedFilter.Title = "Filter (PLDM Verbose)"
 		app.selectFilterMode = "pldm_verbose"
 		// Apply filter immediately when switching to pldm_verbose mode
-		app.applyFilter(true)
+		if !app.reloadOfflinePLDMFile() {
+			app.applyFilter(true)
+		}
 		// Set selection to top of logs
 		app.logScrollPos = 0
 		app.selectedLogLine = 0

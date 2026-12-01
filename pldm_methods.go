@@ -7,6 +7,20 @@ import (
 	"github.com/manojkiraneda/lazydebugger/v2/parsers/pldm"
 )
 
+// A file opened before entering PLDM mode may contain only its tail in memory.
+// Reload it once on mode entry so semantic searches include the entire capture.
+func (app *App) reloadOfflinePLDMFile() bool {
+	if app.sshMode || app.lastWindow != "varLogs" || app.lastSelected == "" {
+		return false
+	}
+	app.filteredLogLines = nil // Invalidate the viewport's unchanged-filter cache.
+	app.loadFileLogs(app.lastSelected, true)
+	if app.testMode {
+		app.applyFilter(true)
+	}
+	return true
+}
+
 // closestLineIndex returns the occurrence of line nearest the previous
 // selection. PLDM requests can repeat byte-for-byte, so always choosing the
 // first matching line could still make the viewport jump on refresh.

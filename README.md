@@ -27,6 +27,12 @@ The parser shows the selected log's timestamp above the decoded message,
 preserving its original precision and timezone. This timestamp is included when
 copying the entire message; logs without a timestamp show `unavailable`.
 
+Offline **PLDM Verbose** searches scan the entire selected log file, including
+compressed text logs, rather than only the configured tail. Entering this mode
+reloads an already-open file so earlier matching messages can be found. Other
+filter modes retain the configured tail limit. Bare `Rx:` and `Tx:` hex records
+are accepted alongside daemon logs and flight recorder records.
+
 ## Filter Modes
 
 LazyDebugger supports 5 filter modes (cycle through with Up/Down or PgUp/PgDown):

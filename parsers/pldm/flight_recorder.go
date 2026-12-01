@@ -89,11 +89,16 @@ func isHexDumpLine(line string) bool {
 	return true
 }
 
-// IsMessageLogLine accepts existing pldmd logs and complete recorder records.
+// IsMessageLogLine accepts daemon logs, recorder records, and bare Rx/Tx dumps.
 func IsMessageLogLine(line string) bool {
 	if strings.Contains(strings.ToLower(line), "pldmd") {
 		return strings.Contains(line, "Rx:") || strings.Contains(line, "Tx:")
 	}
 	clean := ansiStripRe.ReplaceAllString(line, "")
-	return flightHeaderRe.MatchString(clean) && len(strings.Fields(ExtractHexPrefix(clean, 3))) == 3
+	clean = strings.TrimSpace(clean)
+	start, _, _ := logDirection(clean)
+	if start != 0 && !flightHeaderRe.MatchString(clean) {
+		return false
+	}
+	return len(strings.Fields(ExtractHexPrefix(clean, 3))) == 3
 }
